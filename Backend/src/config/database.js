@@ -1,12 +1,16 @@
-const mongoose = require ('mongoose');
-require ('dotenv').config ();
+const mongoose = require('mongoose');
+require('dotenv').config();
 
-async function connectDB () {
+async function connectDB() {
     try {
-        await mongoose.connect(process.env.MONGOO_URI);
-        console.log ('Connected to MongoDB');
+        const uri = process.env.MONGO_URI || process.env.MONGOO_URI;
+        if (!uri) {
+            throw new Error("MONGO_URI is not defined in environment variables");
+        }
+        await mongoose.connect(uri);
+        console.log('Connected to MongoDB');
     } catch (error) {
-        console.error ('Error connecting to MongoDB:', error);
+        console.error('Error connecting to MongoDB:', error.message || error);
     }       
 }
 

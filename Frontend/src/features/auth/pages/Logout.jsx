@@ -1,11 +1,22 @@
-import React from 'react'
+import React, { useEffect } from 'react';
+import { useAuth } from '../hooks/use.Auth';
+import { useNavigate } from 'react-router-dom';
 
 const Logout = () => {
-  return (
-    <div>
-      
-    </div>
-  )
-}
+    const { handlelogout } = useAuth();
+    const navigate = useNavigate();
 
-export default Logout
+    useEffect(() => {
+        handlelogout().finally(() => {
+            navigate('/login');
+        });
+    }, []);
+
+    return (
+        <main>
+            <h1>Logging out...</h1>
+        </main>
+    );
+};
+
+export default Logout;

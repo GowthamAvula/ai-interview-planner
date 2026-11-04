@@ -371,3 +371,107 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         }
     }
 }
+
+// ── Top Navigation / User Header ──────────────────────────────────────────────
+.top-bar {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+
+    .brand {
+        font-weight: 700;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: $text-primary;
+
+        .brand-dot {
+            color: $accent;
+        }
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.9rem;
+
+        .username {
+            color: $text-muted;
+        }
+
+        .logout-btn {
+            background-color: transparent;
+            border: 1px solid $border-color;
+            color: $text-primary;
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.4rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+
+            &:hover {
+                background-color: rgba(255, 77, 127, 0.15);
+                border-color: $accent;
+                color: $accent;
+            }
+        }
+    }
+}
+
+.error-banner {
+    width: 100%;
+    max-width: 900px;
+    background-color: rgba(255, 77, 127, 0.15);
+    border: 1px solid #ff4d7f;
+    color: #ff6b95;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+// ── Dropzone Active & Selected States ─────────────────────────────────────────
+.dropzone {
+    &--dragging {
+        border-color: $accent !important;
+        background-color: rgba(255, 45, 120, 0.12) !important;
+        transform: scale(1.01);
+    }
+
+    &--selected {
+        border-color: #3fb950 !important;
+        background-color: rgba(63, 185, 80, 0.08) !important;
+
+        .dropzone__icon {
+            color: #3fb950 !important;
+        }
+
+        .dropzone__title {
+            color: #e6edf3;
+            font-weight: 600;
+            word-break: break-all;
+            text-align: center;
+        }
+    }
+
+    &__remove-btn {
+        margin-top: 0.35rem;
+        padding: 0.2rem 0.6rem;
+        font-size: 0.75rem;
+        background-color: rgba(255, 77, 127, 0.15);
+        color: #ff6b95;
+        border: 1px solid rgba(255, 77, 127, 0.3);
+        border-radius: 0.3rem;
+        cursor: pointer;
+        transition: background-color 0.15s;
+
+        &:hover {
+            background-color: rgba(255, 77, 127, 0.25);
+        }
+    }
+}

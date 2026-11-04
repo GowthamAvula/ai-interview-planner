@@ -1,111 +1,162 @@
-const pdfparse = require('pdf-parse');
-const { genrateinterviewreport } = require('../services/ai.services');
+const { PDFParse } = require('pdf-parse');
+const mammoth = require('mammoth');
+const { genrateinterviewreport, generateResumePdf } = require('../services/ai.services');
 const interviewmodel = require('../models/interviewReport.model');
-const pdfParse = require("pdf-parse")
-const { generateResumePdf } = require('../services/ai.services');
 
-async function generateInterviewReport(req,res){
-    /*const resume = req.file;*/
-    /*const pdfData = new Uint8Array(req.file.buffer);*/
-    console.log("FILE:", req.file);
-    console.log("BODY:", req.body)
-    const resumecontent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
+async function generateInterviewReport(req, res) {
+    try {
+        const { selfDescription = "", jobDescription = "" } = req.body;
+        let resumeText = "";
 
-    const {
-  selfDescription,
-  jobDescription
-} = req.body;
+        if (req.file && req.file.buffer) {
+            const originalName = req.file.originalname?.toLowerCase() || "";
+            const mimeType = req.file.mimetype?.toLowerCase() || "";
 
-    const interviewreportbyai = await genrateinterviewreport({
-        resume:resumecontent.text,
-        selfDescription,
-        jobDescription
+            if (originalName.endsWith(".docx") || mimeType.includes("wordprocessingml") || mimeType.includes("officedocument")) {
+                try {
+                    const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+                    resumeText = result.value || "";
+                } catch (docxErr) {
+                    console.error("DOCX parsing error:", docxErr);
+                    return res.status(400).json({
+                        message: "Failed to parse Word document (.docx). Please ensure it is a valid document."
+                    });
+                }
+            } else if (originalName.endsWith(".txt") || mimeType.includes("text/plain")) {
+                resumeText = req.file.buffer.toString("utf-8");
+            } else {
+                try {
+                    const parser = new PDFParse({ data: req.file.buffer });
+                    const parsed = await parser.getText();
+                    resumeText = parsed.text || "";
+                } catch (parseError) {
+                    console.error("Resume parsing error:", parseError);
+                    return res.status(400).json({
+                        message: "Failed to parse resume PDF. Please ensure the file is a valid PDF document."
+                    });
+                }
+            }
+        }
 
-    })
+        if (!resumeText.trim() && !selfDescription.trim()) {
+            return res.status(400).json({
+                message: "Either a resume file (PDF/DOCX) or a self-description is required to generate the interview report."
+            });
+        }
 
-    const interviewreport = await interviewmodel.create({
-        user:req.user.id,  
-        resumetext:resumecontent.text, 
-        selfdescrption: selfDescription,
-        jobdescrption: jobDescription,
-        tittle: `Interview Report - ${new Date().toLocaleDateString()}`,
-        matchscore: interviewreportbyai.matchscore,
-        technicalquestion: interviewreportbyai.techincalquestion,
-        behaviouralquestion: interviewreportbyai.behaviouralquestions,
-        skillgap: interviewreportbyai.skillgap,
-        preparationplan: interviewreportbyai.preparationplan
-    })
+        if (!jobDescription.trim()) {
+            return res.status(400).json({
+                message: "Target job description is required."
+            });
+        }
 
-    res.status(201).json({
-        message:"Interview report generated successfully",
-        interviewreport
-    })
+        const interviewreportbyai = await genrateinterviewreport({
+            resume: resumeText,
+            selfDescription,
+            jobDescription
+        });
 
+        const reportTitle = interviewreportbyai.title || `Interview Report - ${new Date().toLocaleDateString()}`;
 
+        const interviewreport = await interviewmodel.create({
+            user: req.user.id,
+            resumetext: resumeText,
+            selfdescrption: selfDescription,
+            jobdescrption: jobDescription,
+            title: reportTitle,
+            tittle: reportTitle,
+            matchscore: interviewreportbyai.matchscore,
+            technicalquestion: interviewreportbyai.techincalquestion || interviewreportbyai.technicalquestion,
+            behaviouralquestion: interviewreportbyai.behaviouralquestions || interviewreportbyai.behaviouralquestion,
+            skillgap: interviewreportbyai.skillgap,
+            preparationplan: interviewreportbyai.preparationplan
+        });
 
-}
-
-
-async function getInterviewReportById(req,res){
-const {interviewId } = req.params;
-
- const interviewReport = await interviewmodel.findOne({ _id: interviewId, user: req.user.id })
-
-    if (!interviewReport) {
-        return res.status(404).json({
-            message: "Interview report not found."
-        })
+        return res.status(201).json({
+            message: "Interview report generated successfully",
+            interviewreport
+        });
+    } catch (error) {
+        console.error("Error generating interview report:", error);
+        return res.status(500).json({
+            message: error.message || "Failed to generate interview report"
+        });
     }
-
-    res.status(200).json({
-        message: "Interview report fetched successfully.",
-        interviewReport
-    })
 }
 
+async function getInterviewReportById(req, res) {
+    try {
+        const { interviewId } = req.params;
 
+        const interviewReport = await interviewmodel.findOne({ _id: interviewId, user: req.user.id });
+
+        if (!interviewReport) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            });
+        }
+
+        return res.status(200).json({
+            message: "Interview report fetched successfully.",
+            interviewReport
+        });
+    } catch (error) {
+        console.error("Error fetching report by ID:", error);
+        return res.status(500).json({ message: "Server error" });
+    }
+}
 
 async function getAllInterviewReports(req, res) {
-const interviewReports = await interviewmodel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfdescription -jobdescription -__v -technicalquestion -behavioralquestion -skillgap -preparationplan")
+    try {
+        const interviewReports = await interviewmodel.find({ user: req.user.id })
+            .sort({ createdAt: -1 })
+            .select("-resumetext -selfdescrption -jobdescrption -__v -technicalquestion -behaviouralquestion -skillgap -preparationplan");
 
-    res.status(200).json({
-        message: "Interview reports fetched successfully.",
-        interviewReports
-    })
-}
-
-    
-async function generateresume(req, res) {
-
-const { interviewReportId } = req.params
-
-    const interviewReport = await interviewmodel.findById(interviewReportId)
-
-    if (!interviewReport) {
-        return res.status(404).json({
-            message: "Interview report not found."
-        })
+        return res.status(200).json({
+            message: "Interview reports fetched successfully.",
+            interviewReports
+        });
+    } catch (error) {
+        console.error("Error fetching interview reports:", error);
+        return res.status(500).json({ message: "Server error" });
     }
-
-    const { resume, jobDescription, selfDescription } = interviewReport
-
-    const pdfBuffer = await generateResumePdf({ resume, jobDescription, selfDescription })
-
-    res.set({
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
-    })
-
-    res.send(pdfBuffer)
-
 }
 
+async function generateresume(req, res) {
+    try {
+        const { interviewReportId } = req.params;
 
+        const interviewReport = await interviewmodel.findOne({ _id: interviewReportId, user: req.user.id });
 
+        if (!interviewReport) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            });
+        }
 
-module.exports={
+        const resume = interviewReport.resumetext || "";
+        const jobDescription = interviewReport.jobdescrption || "";
+        const selfDescription = interviewReport.selfdescrption || "";
+
+        const pdfBuffer = await generateResumePdf({ resume, jobDescription, selfDescription });
+
+        res.set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
+        });
+
+        return res.send(pdfBuffer);
+    } catch (error) {
+        console.error("Error generating resume PDF:", error);
+        return res.status(500).json({
+            message: "Failed to generate resume PDF."
+        });
+    }
+}
+
+module.exports = {
     generateInterviewReport,
     getInterviewReportById,
     getAllInterviewReports,
     generateresume
-}
+};

@@ -1,128 +1,117 @@
 const mongoose = require('mongoose');
 
-
-/**
- * - job descrption
- * - resume text
- * - self descrption
- * 
- * - techinal questions :[{
- *  questions :" ",
- * 
- * 
- * }]
- *    
- * - behavioural questions
- * - skill gap
- * - study plan
- * -  
- * 
- */
-
-
 const technicalquestionSchema = new mongoose.Schema({
-    question :{
-        type:String,
-        required : [true, " Question is required"]
+    question: {
+        type: String,
+        required: [true, "Question is required"]
     },
-    intention :{
-        type:String,
-        required :[true,"Intention is Required"]
+    intention: {
+        type: String,
+        required: [true, "Intention is required"]
     },
-    answer:{
-        type:String,
-        required:[true,"Answer is Required"]
+    answer: {
+        type: String,
+        required: [true, "Answer is required"]
     }
+}, {
+    _id: false
+});
 
-},{
-    _id:false
-})
-
-    const behaviouralquestionSchema = new mongoose.Schema({
-
-        question :{
-        type:String,
-        required : [true, " Question is required"]
+const behaviouralquestionSchema = new mongoose.Schema({
+    question: {
+        type: String,
+        required: [true, "Question is required"]
     },
-    intention :{
-        type:String,
-        required :[true,"Intention is Required"]
+    intention: {
+        type: String,
+        required: [true, "Intention is required"]
     },
-    answer:{
-        type:String,
-        required:[true,"Answer is Required"]
+    answer: {
+        type: String,
+        required: [true, "Answer is required"]
     }
-    },{
-        _id:false
-    })
+}, {
+    _id: false
+});
 
-    const skillgapSchema = new mongoose.Schema({
-        skill:{
-            type:String,
-            required :[true,"Skill is required"]
-        },
-        severity:{
-            type:String,
-            enum:["low","medium","high"],
-            required :[true,"Severity is required"]
+const skillgapSchema = new mongoose.Schema({
+    skill: {
+        type: String,
+        required: [true, "Skill is required"]
+    },
+    severity: {
+        type: String,
+        enum: ["low", "medium", "high"],
+        required: [true, "Severity is required"]
+    }
+}, {
+    _id: false
+});
 
-        },
-       
-    },{
-        _id:false
-    })
-
-    const preparationplanSchema = new mongoose.Schema({
-        day:{
-            type:Number,
-            required:[true,"Day is required"]
-        },
-        focus :{
-            type:String,
-            required:[true,"Focus is required"]
-        },
-        tasks:[{
-            type:String,
-            required:[true,"Task is required"]
-        }]
-    })
-
-
-
+const preparationplanSchema = new mongoose.Schema({
+    day: {
+        type: Number,
+        required: [true, "Day is required"]
+    },
+    focus: {
+        type: String,
+        required: [true, "Focus is required"]
+    },
+    tasks: [{
+        type: String,
+        required: [true, "Task is required"]
+    }]
+}, {
+    _id: false
+});
 
 const interviewSchema = new mongoose.Schema({
-    jobdescrption :{
+    jobdescrption: {
         type: String,
-        required:[true, "job descrption is required"]
+        required: [true, "Job description is required"]
     },
-    resumetext:{
-        type:String,
-
+    resumetext: {
+        type: String,
+        default: ""
     },
-
-    selfdescrption : {
+    selfdescrption: {
+        type: String,
+        default: ""
+    },
+    matchscore: {
+        type: Number,
+        min: 0,
+        max: 100
+    },
+    technicalquestion: [technicalquestionSchema],
+    behaviouralquestion: [behaviouralquestionSchema],
+    skillgap: [skillgapSchema],
+    preparationplan: [preparationplanSchema],
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "users",
+        required: true
+    },
+    title: {
         type: String
     },
-    matchscore :{
-        type: Number,
-        min:0,
-        max:100
-    },
-    technicalquestion : [technicalquestionSchema],
-    behaviouralquestion : [behaviouralquestionSchema],
-    skillgap : [skillgapSchema],
-    preparationplan : [preparationplanSchema],
-    user:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"users",
-    },tittle:{
-        type:String,
-        required:[true,"Tittle is required"]
+    tittle: {
+        type: String
     }
-},{
-    timestamps:true
-})
+}, {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
+});
 
+interviewSchema.virtual('matchScore').get(function () {
+    return this.matchscore;
+});
+
+interviewSchema.pre('save', function () {
+    if (!this.title && this.tittle) this.title = this.tittle;
+    if (!this.tittle && this.title) this.tittle = this.title;
+});
 
 const interviewmodel = mongoose.model('interviewreport', interviewSchema);
 
