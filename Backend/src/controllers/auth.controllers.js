@@ -3,10 +3,12 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const tokenBlacklistModel = require("../models/blacklist.model");
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const COOKIE_OPTIONS = {
     httpOnly: true,
-    secure: false, // localhost development
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     maxAge: 24 * 60 * 60 * 1000 // 1 day
 };
 
@@ -125,7 +127,8 @@ async function logoutuser(req, res) {
         }
         res.clearCookie("token", {
             httpOnly: true,
-            sameSite: 'lax'
+            secure: isProduction,
+            sameSite: isProduction ? 'none' : 'lax'
         });
 
         return res.status(200).json({
